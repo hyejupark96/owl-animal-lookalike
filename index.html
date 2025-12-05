@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>관상 부엉 - AI 관상 분석</title>
+    <style>
+        /* 폰트 설정: 클립아트코리아 */
+        /* 실제 서비스 시에는 올바른 웹폰트 URL이나 로컬 경로를 사용해야 합니다. */
+        /* 여기서는 예시 URL을 사용합니다. */
+        @font-face {
+            font-family: 'ClipArtKorea';
+            src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2207-01@1.0/ClipArtKorea-Medium.woff2') format('woff2');
+            font-weight: 500; /* Medium */
+            font-style: normal;
+        }
+        @font-face {
+            font-family: 'ClipArtKorea';
+            src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2207-01@1.0/ClipArtKorea-Bold.woff2') format('woff2');
+            font-weight: bold; /* Bold */
+            font-style: normal;
+        }
+
+        :root {
+            --bg-color: #162428; /* 부엉이 배경과 어울리는 짙은 청록색 */
+            --card-color: #1e2f34;
+            --text-color: #e8e6e3;
+            --accent-color: #d4af37; /* 금테 색상 */
+        }
+
+        body {
+            /* 기본 폰트: 클립아트코리아, 굵기: Medium(500) */
+            font-family: 'ClipArtKorea', sans-serif;
+            font-weight: 500;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        /* 공통 스타일 */
+        .hidden { display: none !important; }
+        
+        button {
+            font-family: 'ClipArtKorea', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        /* 1. 로그인 섹션 스타일 */
+        .login-box {
+            background: var(--card-color);
+            padding: 40px 20px;
+            border-radius: 20px;
+            border: 1px solid #4a5d63;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .login-box h2 {
+            /* 타이틀 Bold */
+            font-weight: bold;
+            color: var(--accent-color);
+            margin-bottom: 5px;
+        }
+        .login-box p {
+            /* 본문 Medium */
+            font-weight: 500;
+            font-size: 12px;
+            color: #888;
+        }
+        .login-box input {
+            width: 80%;
+            padding: 12px;
+            margin-top: 15px;
+            margin-bottom: 15px;
+            background: #111;
+            border: 1px solid #555;
+            color: white;
+            border-radius: 8px;
+            font-family: 'ClipArtKorea', sans-serif;
+            font-weight: 500;
+        }
+        .login-btn {
+            /* 버튼 Bold */
+            font-weight: bold;
+            background: var(--accent-color);
+            color: #162428;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-size: 16px;
+        }
+
+        /* 2. 메인(부엉이) 섹션 스타일 */
+        #main-section img.owl-hero {
+            width: 280px;
+            height: auto;
+            border-radius: 50%; /* 원형 느낌 */
+            margin-bottom: 10px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        h1.title {
+            font-size: 32px;
+            font-weight: bold; /* 타이틀 Bold */
+            margin: 10px 0 5px 0;
+            color: var(--accent-color);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        p.subtitle {
+            font-size: 18px;
+            font-weight: 500; /* 소제목 Medium */
+            color: #aab4b7;
+            margin-bottom: 30px;
+        }
+
+        /* 🔥 [핵심 수정] 업로드 영역 UI 깨짐 해결 */
+        .upload-area {
+            border: 2px dashed var(--accent-color);
+            border-radius: 15px;
+            padding: 30px 20px; /* 내부 여백 조정 */
+            cursor: pointer;
+            background: rgba(30, 47, 52, 0.8);
+            transition: 0.3s;
+            font-weight: 500; /* 안내 문구 Medium */
+            
+            /* 내부 요소를 세로로 중앙 정렬 */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            /* 너무 좁아지지 않도록 최소 너비 및 최대 너비 설정 */
+            min-width: 250px; 
+            max-width: 400px;
+            margin: 0 auto; /* 가운데 정렬 */
+        }
+        .upload-area:hover { background: rgba(212, 175, 55, 0.1); }
+
+        /* 3. 결과 섹션 스타일 */
+        #result-section {
+            text-align: left; /* 결과 텍스트 가독성을 위해 */
+            padding-top: 40px;
+        }
+
+        .retry-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: transparent;
+            border: 1px solid #666;
+            color: #aaa;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 500; /* 버튼 Medium */
+        }
+        .retry-btn:hover { border-color: var(--accent-color); color: var(--accent-color); }
+
+        .result-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 20px;
+        }
+
+        /* 요청: 사진 3x4cm 크기 (웹상 1cm 약 38px -> 3cm:114px, 4cm:152px) */
+        .user-thumb {
+            width: 114px;
+            height: 152px;
+            object-fit: cover; /* 찌그러짐 방지 */
+            border-radius: 4px;
+            border: 2px solid var(--accent-color);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            margin-bottom: 15px;
+        }
+
+        .animal-tag {
+            background: var(--accent-color);
+            color: #162428;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold; /* 동물 이름 Bold */
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .result-text {
+            font-size: 17px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            font-weight: 500; /* 본문 Medium */
+        }
+        
+        .loading-overlay {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.8);
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            z-index: 999;
+        }
+        .loading-overlay p {
+            font-weight: 500; /* 로딩 문구 Medium */
+            margin-top: 20px;
+            color: white;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .loader {
+            border: 4px solid #f3f3f3; border-top: 4px solid var(--accent-color);
+            border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div id="login-section">
+        <div class="login-box">
+            <h2>입장하기</h2>
+            <p>AI 관상가 부엉이를 만나려면 키가 필요합니다.</p>
+            <input type="password" id="api-key-input" placeholder="Google Gemini API Key 입력">
+            <br>
+            <button class="login-btn" onclick="handleLogin()">입장</button>
+            <div style="font-size: 11px; color: #555; margin-top: 15px; font-weight: 500;">
+                * API 키는 브라우저에만 임시 저장됩니다.
+            </div>
+        </div>
+    </div>
+
+    <div id="main-section" class="hidden">
+        <img src="owl.png" alt="관상가 부엉이" class="owl-hero" onerror="this.src='https://via.placeholder.com/300?text=Owl+Image';">
+        
+        <h1 class="title">관상 부엉</h1>
+        <p class="subtitle">얼굴을 보여라 부엉</p>
+
+        <label class="upload-area" id="drop-area">
+            <div style="font-size:24px; margin-bottom:10px;">📸</div>
+            <div style="font-size:16px;">여기를 눌러 사진을 올리거나<br>붙여넣기(Ctrl+V) 하라 부엉</div>
+        </label>
+        <input type="file" id="file-input" accept="image/*" style="display:none;">
+    </div>
+
+    <div id="result-section" class="hidden">
+        <button class="retry-btn" onclick="resetApp()">↺ 다시하기</button>
+        
+        <div class="result-header">
+            <img id="result-thumb" class="user-thumb">
+            <div class="animal-tag" id="res-animal">분석 중...</div>
+            <h2 id="res-title" style="margin:0; font-size:22px; color:white; font-weight: bold;"></h2>
+        </div>
+
+        <div class="result-text" id="res-text"></div>
+    </div>
+
+</div>
+
+<div id="loading-screen" class="hidden loading-overlay">
+    <div class="loader"></div>
+    <p>부엉이가 얼굴을 뚫어지게 보는 중...</p>
+</div>
+
+<script>
+    /* === 상태 관리 변수 === */
+    let apiKey = "";
+    let base64Image = "";
+
+    /* === 요소 선택 === */
+    const loginSec = document.getElementById('login-section');
+    const mainSec = document.getElementById('main-section');
+    const resultSec = document.getElementById('result-section');
+    const loadingScreen = document.getElementById('loading-screen');
+    
+    const fileInput = document.getElementById('file-input');
+    const dropArea = document.getElementById('drop-area');
+    const resultThumb = document.getElementById('result-thumb');
+
+    /* === 1. 로그인 로직 === */
+    function handleLogin() {
+        const inputKey = document.getElementById('api-key-input').value.trim();
+        if (!inputKey) {
+            alert("API 키를 입력해주게 부엉!");
+            return;
+        }
+        apiKey = inputKey;
+        // 화면 전환: 로그인 -> 메인
+        loginSec.classList.add('hidden');
+        mainSec.classList.remove('hidden');
+    }
+
+    /* === 2. 이미지 처리 및 업로드 이벤트 === */
+    dropArea.addEventListener('click', () => fileInput.click());
+    
+    fileInput.addEventListener('change', (e) => {
+        if(e.target.files[0]) processFile(e.target.files[0]);
+    });
+
+    // 붙여넣기 기능
+    window.addEventListener('paste', (e) => {
+        // 메인 화면일 때만 작동
+        if (mainSec.classList.contains('hidden')) return;
+        
+        const item = (e.clipboardData || e.originalEvent.clipboardData).items[0];
+        if (item.kind === 'file') processFile(item.getAsFile());
+    });
+
+    function processFile(file) {
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            base64Image = e.target.result.split(',')[1];
+            resultThumb.src = e.target.result; // 결과 화면용 썸네일 미리 세팅
+            
+            // 사진이 들어오면 바로 분석 시작 (UI 흐름상 자연스러움)
+            analyzeImage(); 
+        };
+        reader.readAsDataURL(file);
+    }
+
+    /* === 3. AI 분석 요청 === */
+    async function analyzeImage() {
+        // 로딩 화면 표시
+        loadingScreen.classList.remove('hidden');
+
+        const promptText = `
+            당신은 신비롭고 정확한 '관상가 부엉이'입니다. 사진 속 인물의 관상을 동물에 빗대어 분석해주세요.
+            
+            [응답 규칙]
+            1. 말투: "~하는 구려", "~상 이로군", "~하오" 같은 옛날 도사나 점쟁이 말투를 쓰세요.
+            2. JSON 형식으로만 답하세요. (마크다운 없이)
+            3. details 부분의 특징 설명은 번호(1, 2, 3) 대신 반드시 "🔎" 이모지로 시작하여 문단을 나누세요.
+
+            [JSON 포맷]
+            {
+                "animal": "동물 이름 (이모지 포함)",
+                "title": "한 줄 요약 (예: 재물을 불러올 황금 두꺼비상)",
+                "details": "🔎 눈매가... \n\n🔎 코 끝이... \n\n🔎 전체적인 기운이..."
+            }
+        `;
+
+        const model = "gemini-2.5-flash";
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [
+                            { text: promptText },
+                            { inline_data: { mime_type: "image/jpeg", data: base64Image } }
+                        ]
+                    }]
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.error) throw new Error(data.error.message);
+            
+            const rawText = data.candidates[0].content.parts[0].text;
+            const jsonText = rawText.replace(/```json|```/g, "").trim();
+            const result = JSON.parse(jsonText);
+
+            // 결과 바인딩
+            document.getElementById('res-animal').innerText = result.animal;
+            document.getElementById('res-title').innerText = result.title;
+            document.getElementById('res-text').innerText = result.details;
+
+            // 화면 전환: 메인 -> 결과
+            mainSec.classList.add('hidden');
+            resultSec.classList.remove('hidden');
+
+        } catch (error) {
+            console.error(error);
+            alert(`분석 실패했다 부엉...\n이유: ${error.message}`);
+            // 에러 시 파일 입력 초기화
+            fileInput.value = "";
+        } finally {
+            loadingScreen.classList.add('hidden');
+        }
+    }
+
+    /* === 4. 다시하기 (초기화) === */
+    function resetApp() {
+        base64Image = "";
+        fileInput.value = "";
+        resultThumb.src = "";
+        
+        document.getElementById('res-animal').innerText = "";
+        document.getElementById('res-title').innerText = "";
+        document.getElementById('res-text').innerText = "";
+
+        // 결과 -> 메인 화면으로 이동
+        resultSec.classList.add('hidden');
+        mainSec.classList.remove('hidden');
+    }
+</script>
+
+</body>
+</html>
